@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Refinement Timer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: #1a1a1a;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+        }
+
+        .container {
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .timer-display {
+            font-size: 8rem;
+            font-weight: 200;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 2rem;
+        }
+
+        .presets {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .preset-btn {
+            background: #333;
+            border: 1px solid #555;
+            color: #fff;
+            padding: 0.75rem 1.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .preset-btn:hover {
+            background: #444;
+        }
+
+        .preset-btn.active {
+            background: #666;
+            border-color: #888;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 2rem;
+        }
+
+        .control-btn {
+            background: #444;
+            border: 1px solid #666;
+            color: #fff;
+            padding: 1rem 2.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        .control-btn:hover {
+            background: #555;
+        }
+
+        .control-btn.pause {
+            background: #555;
+        }
+
+        .control-btn.reset {
+            background: #333;
+            border: 1px solid #555;
+        }
+
+        .control-btn.reset:hover {
+            background: #444;
+        }
+
+        .custom-time {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+            align-items: center;
+            margin-top: 1rem;
+        }
+
+        .custom-time input {
+            background: #333;
+            border: 1px solid #555;
+            color: #fff;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            font-size: 1rem;
+            width: 80px;
+            text-align: center;
+        }
+
+        .custom-time input:focus {
+            outline: none;
+            border-color: #888;
+        }
+
+        .custom-time label {
+            color: #888;
+            font-size: 0.9rem;
+        }
+
+        .progress-bar {
+            width: 100%;
+            max-width: 500px;
+            height: 4px;
+            background: #333;
+            border-radius: 2px;
+            margin: 0 auto 2rem;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #888;
+            border-radius: 2px;
+            transition: width 0.5s linear;
+        }
+
+        .session-info {
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 2rem;
+        }
+
+        .session-info kbd {
+            background: #333;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        .decision-options {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 1.5rem;
+        }
+
+        .decision-btn-choice {
+            padding: 1rem 2rem;
+            border-radius: 4px;
+            border: 1px solid #555;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: 500;
+            min-width: 120px;
+            background: #444;
+            color: #fff;
+        }
+
+        .decision-btn-choice:hover {
+            background: #555;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: #222;
+            border: 1px solid #444;
+            border-radius: 8px;
+            padding: 2rem;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .modal h2 {
+            margin-bottom: 1rem;
+            font-weight: 400;
+            font-size: 2rem;
+        }
+
+        .modal p {
+            color: #888;
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+            font-size: 1.25rem;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 1.5rem;
+        }
+
+        .modal-btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 4px;
+            border: 1px solid #555;
+            cursor: pointer;
+            font-size: 1rem;
+            background: #333;
+            color: #fff;
+        }
+
+        .modal-btn:hover {
+            background: #444;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="timer-display" id="timer">05:00</div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress" style="width: 100%"></div>
+        </div>
+
+        <div class="presets">
+            <button class="preset-btn" data-time="120">2 min</button>
+            <button class="preset-btn active" data-time="300">5 min</button>
+            <button class="preset-btn" data-time="480">8 min</button>
+            <button class="preset-btn" data-time="600">10 min</button>
+            <button class="preset-btn" data-time="900">15 min</button>
+        </div>
+
+        <div class="controls">
+            <button class="control-btn" id="startBtn">Start</button>
+            <button class="control-btn reset" id="resetBtn">Reset</button>
+        </div>
+
+        <div class="custom-time">
+            <label>Custom:</label>
+            <input type="number" id="customMin" placeholder="min" min="0" max="60">
+            <span style="color: #666">:</span>
+            <input type="number" id="customSec" placeholder="sec" min="0" max="59">
+            <button class="preset-btn" id="setCustom">Set</button>
+        </div>
+
+        <div class="session-info">
+            Press <kbd>Space</kbd> to start/pause
+        </div>
+
+    </div>
+
+    <!-- Time Check Modal -->
+    <div class="modal-overlay" id="decisionModal">
+        <div class="modal">
+            <h2>Time Check</h2>
+            <p>Are we close, or does this need to go back to the backlog?</p>
+
+            <div class="decision-options">
+                <button class="decision-btn-choice" id="decisionYes">Vote</button>
+                <button class="decision-btn-choice" id="decisionNo">Backlog</button>
+                <button class="decision-btn-choice" id="decisionExtend">5 more mins</button>
+            </div>
+
+            <div class="modal-actions">
+                <button class="modal-btn" id="closeDecision">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let totalSeconds = 300;
+        let remainingSeconds = 300;
+        let timerInterval = null;
+        let isRunning = false;
+
+        const timerDisplay = document.getElementById('timer');
+        const progressFill = document.getElementById('progress');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const presetBtns = document.querySelectorAll('.preset-btn[data-time]');
+
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function updateDisplay() {
+            const timeString = formatTime(remainingSeconds);
+            timerDisplay.textContent = timeString;
+
+            // Update browser tab title
+            document.title = `${timeString} - Refinement Timer`;
+
+            const percentage = (remainingSeconds / totalSeconds) * 100;
+            progressFill.style.width = `${percentage}%`;
+
+        }
+
+        function startTimer() {
+            if (remainingSeconds <= 0) return;
+
+            isRunning = true;
+            startBtn.textContent = 'Pause';
+            startBtn.classList.add('pause');
+
+            timerInterval = setInterval(() => {
+                remainingSeconds--;
+                updateDisplay();
+
+                if (remainingSeconds <= 0) {
+                    stopTimer();
+                    playAlarm();
+                    showDecisionModal();
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            isRunning = false;
+            clearInterval(timerInterval);
+            timerInterval = null;
+            startBtn.textContent = 'Start';
+            startBtn.classList.remove('pause');
+        }
+
+        function resetTimer() {
+            stopTimer();
+            remainingSeconds = totalSeconds;
+            updateDisplay();
+        }
+
+        function setTime(seconds) {
+            stopTimer();
+            totalSeconds = seconds;
+            remainingSeconds = seconds;
+            updateDisplay();
+
+            // Update active preset button
+            presetBtns.forEach(btn => {
+                btn.classList.toggle('active', parseInt(btn.dataset.time) === seconds);
+            });
+        }
+
+        function playAlarm() {
+            // Create a simple beep sound using Web Audio API
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+            for (let i = 0; i < 3; i++) {
+                setTimeout(() => {
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+
+                    oscillator.frequency.value = 800;
+                    oscillator.type = 'sine';
+
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.3);
+                }, i * 400);
+            }
+        }
+
+        // Event listeners
+        startBtn.addEventListener('click', () => {
+            if (isRunning) {
+                stopTimer();
+            } else {
+                startTimer();
+            }
+        });
+
+        resetBtn.addEventListener('click', resetTimer);
+
+        presetBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const time = parseInt(btn.dataset.time);
+                setTime(time);
+            });
+        });
+
+        document.getElementById('setCustom').addEventListener('click', () => {
+            const mins = parseInt(document.getElementById('customMin').value) || 0;
+            const secs = parseInt(document.getElementById('customSec').value) || 0;
+            const total = mins * 60 + secs;
+
+            if (total > 0) {
+                presetBtns.forEach(btn => btn.classList.remove('active'));
+                setTime(total);
+                startTimer();
+            }
+        });
+
+        // Keyboard shortcut
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && e.target.tagName !== 'INPUT') {
+                e.preventDefault();
+                if (isRunning) {
+                    stopTimer();
+                } else {
+                    startTimer();
+                }
+            }
+        });
+
+        // Initial display
+        updateDisplay();
+
+        // Time Check functionality
+        const decisionModal = document.getElementById('decisionModal');
+
+        function showDecisionModal() {
+            decisionModal.classList.add('active');
+        }
+
+        document.getElementById('closeDecision').addEventListener('click', () => {
+            decisionModal.classList.remove('active');
+        });
+
+        decisionModal.addEventListener('click', (e) => {
+            if (e.target === decisionModal) {
+                decisionModal.classList.remove('active');
+            }
+        });
+
+        document.getElementById('decisionYes').addEventListener('click', () => {
+            decisionModal.classList.remove('active');
+        });
+
+        document.getElementById('decisionNo').addEventListener('click', () => {
+            decisionModal.classList.remove('active');
+        });
+
+        document.getElementById('decisionExtend').addEventListener('click', () => {
+            decisionModal.classList.remove('active');
+            setTime(300); // 5 minutes
+            startTimer();
+        });
+    </script>
+</body>
+</html>
